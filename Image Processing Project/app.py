@@ -8,6 +8,7 @@ from skimage.metrics import structural_similarity as ssim
 import streamlit as st
 from PIL import Image
 import numpy as np
+import io
 import zipfile
 import os
 
@@ -92,7 +93,7 @@ def prepare_for_metrics(original, enhanced):
 
 def calculate_psnr(original, enhanced):
     original_array, enhanced_array = prepare_for_metrics(original, enhanced)
-    mse = np.mean((original_array - enhanced_array) ** 2)
+    mse = np.mean((original_array.astype(float) - enhanced_array.astype(float)) ** 2)
 
     if mse == 0:
         return 100
@@ -181,6 +182,14 @@ def show_result_summary(results):
         row[2].image(result["Before"], use_container_width=True)
         row[3].image(result["After"], use_container_width=True)
         row[4].write(result["Observation"])
+
+
+def to_png_bytes(image):
+    if image.mode == "CMYK":
+        image = image.convert("RGB")
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
 
 
 def save_output(images):
@@ -535,7 +544,7 @@ def main():
         for name, img in enhanced_images:
             st.download_button(
                 label=f"Download {name}",
-                data=img.tobytes(),
+                data=to_png_bytes(img),
                 file_name=f"{name}.png",
                 mime="image/png"
             )
